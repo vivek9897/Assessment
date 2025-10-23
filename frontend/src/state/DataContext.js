@@ -13,7 +13,7 @@ export function DataProvider({ children }) {
     if (params.limit) queryParams.append('limit', params.limit);
     if (params.q) queryParams.append('q', params.q);
 
-    const url = `http://localhost:4001/api/items${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
+    const url = `/api/items${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
 
     setLoading(true);
     setError(null);

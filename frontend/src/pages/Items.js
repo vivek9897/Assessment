@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useData } from '../state/DataContext';
 import { Link } from 'react-router-dom';
-import { FixedSizeList as List } from 'react-window';
+import { List } from 'react-window';
 
 function Items() {
   const { fetchItems, loading, error } = useData();
@@ -10,8 +10,10 @@ function Items() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [useVirtualization, setUseVirtualization] = useState(false);
+  const [containerWidth, setContainerWidth] = useState(800);
   const itemsPerPage = 10;
   const listRef = useRef();
+  const containerRef = useRef();
 
   useEffect(() => {
     let isMounted = true;
@@ -44,6 +46,22 @@ function Items() {
     };
   }, [fetchItems, currentPage, searchQuery]);
 
+  // Measure container width for virtualized list
+  useEffect(() => {
+    const updateWidth = () => {
+      if (containerRef.current) {
+        setContainerWidth(containerRef.current.offsetWidth);
+      }
+    };
+
+    updateWidth();
+    window.addEventListener('resize', updateWidth);
+
+    return () => {
+      window.removeEventListener('resize', updateWidth);
+    };
+  }, []);
+
   const handleSearch = (e) => {
     e.preventDefault();
     setCurrentPage(1); // Reset to first page on new search
@@ -71,10 +89,13 @@ function Items() {
   }
 
   // Row renderer for virtualized list
-  const Row = ({ index, style }) => {
+  const Row = ({ index, style, ariaAttributes }) => {
     const item = items[index];
+    if (!item) return null;
+
     return (
       <div
+        {...ariaAttributes}
         style={{
           ...style,
           padding: '12px 16px',
@@ -147,16 +168,15 @@ function Items() {
       ) : (
         <>
           {useVirtualization ? (
-            <div style={{ border: '1px solid #e9ecef', borderRadius: 4, overflow: 'hidden' }}>
+            <div ref={containerRef} style={{ border: '1px solid #e9ecef', borderRadius: 4, overflow: 'hidden' }}>
               <List
-                ref={listRef}
-                height={500}
-                itemCount={items.length}
-                itemSize={70}
-                width="100%"
-              >
-                {Row}
-              </List>
+                listRef={listRef}
+                rowComponent={Row}
+                rowCount={items.length}
+                rowHeight={70}
+                rowProps={{}}
+                style={{ height: 500, width: containerWidth }}
+              />
             </div>
           ) : (
             <ul style={{ listStyle: 'none', padding: 0 }}>
